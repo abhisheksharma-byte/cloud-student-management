@@ -7,6 +7,12 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
+    environment {
+        EC2_HOST = '13.203.224.59'
+        EC2_USER = 'ubuntu'
+        SSH_EXE = 'C:/Windows/System32/OpenSSH/ssh.exe'
+    }
+
     stages {
 
         stage('Checkout Source Code') {
@@ -25,48 +31,50 @@ pipeline {
                     if not exist Dockerfile exit /b 1
                     if not exist requirements.txt exit /b 1
                     if not exist docker-compose.yml exit /b 1
+                    if not exist .dockerignore exit /b 1
 
                     echo All required files are present.
                 '''
             }
         }
 
-        stage('Build Docker Image') {
+        stage('Deploy to AWS EC2') {
             steps {
-                echo 'Building Docker image...'
-
-                bat '''
-                    "C:/Program Files/Docker/Docker/resources/bin/docker.exe" build -t cloud-student-management:%BUILD_NUMBER% .
-                '''
-            }
-        }
-
-        stage('Deploy Docker Container') {
-            steps {
-                echo 'Deploying the new application container...'
-
                 withCredentials([
                     file(
-                        credentialsId: 'cloud-student-env',
-                        variable: 'ENV_FILE'
+                        credentialsId: 'ec2-ssh-key',
+                        variable: 'SSH_KEY'
                     )
                 ]) {
                     bat '''
-                        "C:/Program Files/Docker/Docker/resources/bin/docker.exe" rm -f jenkins-student-test >NUL 2>&1
+                        "%SSH_EXE%" ^
+                        -i "%SSH_KEY%" ^
+                        -o BatchMode=yes ^
+                        -o StrictHostKeyChecking=yes ^
+                        -o ConnectTimeout=20 ^
+                        %EC2_USER%@%EC2_HOST% ^
+                        "cd ~/cloud-student-management && git pull --ff-only origin main && docker compose config -q && docker compose build web && docker compose up -d --no-deps web"
+                    '''
+                }
+            }
+        }
 
-                        "C:/Program Files/Docker/Docker/resources/bin/docker.exe" run -d ^
-                            --name jenkins-student-test ^
-                            --restart unless-stopped ^
-                            --network cloud-student-management_default ^
-                            -p 5001:5000 ^
-                            --env-file "%ENV_FILE%" ^
-                            -e DB_HOST=student_mysql_db ^
-                            -e DB_PORT=3306 ^
-                            cloud-student-management:%BUILD_NUMBER%
-
-                        if errorlevel 1 exit /b 1
-
-                        echo Deployment command completed.
+        stage('Verify Deployment') {
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'ec2-ssh-key',
+                        variable: 'SSH_KEY'
+                    )
+                ]) {
+                    bat '''
+                        "%SSH_EXE%" ^
+                        -i "%SSH_KEY%" ^
+                        -o BatchMode=yes ^
+                        -o StrictHostKeyChecking=yes ^
+                        -o ConnectTimeout=20 ^
+                        %EC2_USER%@%EC2_HOST% ^
+                        "docker compose -f ~/cloud-student-management/docker-compose.yml ps"
                     '''
                 }
             }
@@ -75,12 +83,12 @@ pipeline {
 
     post {
         success {
-            echo 'CI/CD Pipeline completed successfully!'
-            echo 'Application deployment completed.'
+            echo 'AWS EC2 deployment completed successfully!'
+            echo 'Cloud Student Management is updated.'
         }
 
         failure {
-            echo 'CI/CD Pipeline failed. Check the console output.'
+            echo 'Deployment failed. Check the Jenkins console output.'
         }
     }
 }
