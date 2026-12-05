@@ -448,7 +448,15 @@ The application is hosted on AWS EC2.
 
 
 
-Add screenshots of the following after capturing them:
+
+
+### Student Management Dashboard
+
+![Cloud Student Management Dashboard](screenshots/dashboard.png)
+
+### Jenkins CI/CD Pipeline — Successful Deployment
+
+![Jenkins Successful Deployment](screenshots/jenkins-success.png)
 
 
 
