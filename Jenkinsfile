@@ -40,15 +40,47 @@ pipeline {
                 '''
             }
         }
+
+        stage('Deploy Docker Container') {
+            steps {
+                echo 'Deploying the new application container...'
+
+                withCredentials([
+                    file(
+                        credentialsId: 'cloud-student-env',
+                        variable: 'ENV_FILE'
+                    )
+                ]) {
+                    bat '''
+                        "C:/Program Files/Docker/Docker/resources/bin/docker.exe" rm -f jenkins-student-test >NUL 2>&1
+
+                        "C:/Program Files/Docker/Docker/resources/bin/docker.exe" run -d ^
+                            --name jenkins-student-test ^
+                            --restart unless-stopped ^
+                            --network cloud-student-management_default ^
+                            -p 5001:5000 ^
+                            --env-file "%ENV_FILE%" ^
+                            -e DB_HOST=student_mysql_db ^
+                            -e DB_PORT=3306 ^
+                            cloud-student-management:%BUILD_NUMBER%
+
+                        if errorlevel 1 exit /b 1
+
+                        echo Deployment command completed.
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'CI Pipeline completed successfully!'
+            echo 'CI/CD Pipeline completed successfully!'
+            echo 'Application deployment completed.'
         }
 
         failure {
-            echo 'CI Pipeline failed. Check the console output.'
+            echo 'CI/CD Pipeline failed. Check the console output.'
         }
     }
 }
