@@ -1,14 +1,9 @@
-
 services:
-
-  # Flask Web Application
   web:
     build: .
     container_name: student_flask_app
-
     ports:
-      - "5000:5000"
-
+      - "80:5000"
     environment:
       DB_HOST: db
       DB_PORT: 3306
@@ -16,39 +11,28 @@ services:
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
       SECRET_KEY: ${SECRET_KEY}
-
     depends_on:
       db:
         condition: service_healthy
-
     restart: unless-stopped
 
-  # MySQL Database
   db:
     image: mysql:8.0
     container_name: student_mysql_db
-
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${DB_NAME}
       MYSQL_USER: ${DB_USER}
       MYSQL_PASSWORD: ${DB_PASSWORD}
-
-    ports:
-      - "3307:3306"
-
     volumes:
       - mysql_data:/var/lib/mysql
-
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 30s
-
     restart: unless-stopped
 
-# Persistent database storage
 volumes:
   mysql_data:

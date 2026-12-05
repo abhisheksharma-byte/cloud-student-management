@@ -37,6 +37,12 @@ database_url = URL.create(
 app.config["SQLALCHEMY_DATABASE_URI"] = database_url
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
+# Improve database connection reliability
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
+    "pool_pre_ping": True,
+    "pool_recycle": 280
+}
+
 # Initialize SQLAlchemy
 db = SQLAlchemy(app)
 
@@ -71,6 +77,11 @@ class Student(db.Model):
         db.DateTime,
         default=datetime.utcnow
     )
+
+
+# Create database tables when the application starts
+with app.app_context():
+    db.create_all()
 
 
 # Home Page - Display Students
@@ -186,12 +197,8 @@ def delete_student(student_id):
 
 # Run Application
 if __name__ == "__main__":
-
-    with app.app_context():
-        db.create_all()
-
     app.run(
        host="0.0.0.0",
        port=5000,
-       debug=True
+       debug=False
     )
