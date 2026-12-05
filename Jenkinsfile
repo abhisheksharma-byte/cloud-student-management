@@ -47,6 +47,12 @@ pipeline {
                     )
                 ]) {
                     bat '''
+                        icacls "%SSH_KEY%" /inheritance:r
+                        if errorlevel 1 exit /b 1
+
+                        icacls "%SSH_KEY%" /grant:r "SYSTEM:(R)"
+                        if errorlevel 1 exit /b 1
+
                         "%SSH_EXE%" ^
                         -i "%SSH_KEY%" ^
                         -o BatchMode=yes ^
@@ -68,6 +74,12 @@ pipeline {
                     )
                 ]) {
                     bat '''
+                        icacls "%SSH_KEY%" /inheritance:r
+                        if errorlevel 1 exit /b 1
+
+                        icacls "%SSH_KEY%" /grant:r "SYSTEM:(R)"
+                        if errorlevel 1 exit /b 1
+
                         "%SSH_EXE%" ^
                         -i "%SSH_KEY%" ^
                         -o BatchMode=yes ^
